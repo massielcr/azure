@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "QueueProcessorConnectionString": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}
