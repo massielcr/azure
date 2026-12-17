@@ -1,46 +1,45 @@
-﻿using Azure.Messaging.ServiceBus;
+﻿
 
-public class Program
+using Azure.Messaging.ServiceBus;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using QueueSenderConnectionString.Configuration;
+using QueueSenderConnectionString.Workers;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+
+builder.Services.AddOptions<SenderOptions>()
+    .Bind(builder.Configuration.GetSection(SenderOptions.SectionName))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), "ServiceBus:ConnectionString is required")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.QueueName), "ServiceBus:QueueName is required")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton(sp =>
 {
-    private const string _connectionString = "";
-    private const string _queueName = "orders-queue";
-    private const int _batchSize = 3;
+    var configurationOptions = sp.GetRequiredService<IOptions<SenderOptions>>().Value;
 
-    public static async Task Main(string[] args)
+    ServiceBusClientOptions options = new()
     {
-        await Produce();
-    }
+        TransportType = configurationOptions.TransportType
+    };
 
-    public static async Task Produce()
-    {
-        ServiceBusClientOptions options = new()
-        {
-            TransportType = ServiceBusTransportType.AmqpWebSockets
-        };
+    return new ServiceBusClient(configurationOptions.ConnectionString, options);
+});
 
-        ServiceBusClient client = new ServiceBusClient(_connectionString, options);
-        ServiceBusSender sender = client.CreateSender(_queueName);
 
-        using ServiceBusMessageBatch messageBatch = await sender.CreateMessageBatchAsync();
+builder.Services.AddSingleton(sp =>
+{
+    var configurationOptions = sp.GetRequiredService<IOptions<SenderOptions>>().Value;
 
-        for(int i = 0; i < _batchSize; i++)
-        {
-            if (!messageBatch.TryAddMessage(new ServiceBusMessage($"Message {i}")))
-            {
-                throw new Exception($"The message {i} is too large.");
-            }
-        }
+    var client = sp.GetRequiredService<ServiceBusClient>();
 
-        try
-        {
-            await sender.SendMessagesAsync(messageBatch);
-            Console.WriteLine($"A batch of {_batchSize} messages has been published to {_queueName}");
+    return client.CreateSender(configurationOptions.QueueName);
+});
 
-        }
-        finally
-        {
-            await sender.DisposeAsync();
-            await client.DisposeAsync();
-        }
-    }
-}
+builder.Services.AddHostedService<SenderWorker>();
+
+
+IHost host = builder.Build();
+await host.RunAsync();

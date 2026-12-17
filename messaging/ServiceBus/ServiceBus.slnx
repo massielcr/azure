@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/Connection String/">
-    <Project Path="QueueReceiverConnectionString/QueueProcesorConnectionString.csproj" />
+    <Project Path="QueueProcesorConnectionString/QueueProcesorConnectionString.csproj" />
     <Project Path="QueueSenderConnectionString/QueueSenderConnectionString.csproj" />
   </Folder>
 </Solution>

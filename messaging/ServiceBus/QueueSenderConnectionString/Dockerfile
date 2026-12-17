@@ -10,7 +10,8 @@ WORKDIR /app
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["QueueSenderConnectionString/QueueSenderConnectionString.csproj","QueueSenderConnectionString/"]
+COPY ["Directory.Packages.props", "."]
+COPY ["QueueSenderConnectionString/QueueSenderConnectionString.csproj", "QueueSenderConnectionString/"]
 RUN dotnet restore "./QueueSenderConnectionString/QueueSenderConnectionString.csproj"
 COPY . .
 WORKDIR "/src/QueueSenderConnectionString"
