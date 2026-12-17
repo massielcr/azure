@@ -10,19 +10,26 @@ namespace QueueSenderConnectionString.Workers
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            using ServiceBusMessageBatch messageBatch = await sender.CreateMessageBatchAsync();
-
-            for (int i = 0; i < configurationOptions.Value.BatchSize; i++)
+            try
             {
-                if (!messageBatch.TryAddMessage(new ServiceBusMessage($"Message {i}")))
+                using ServiceBusMessageBatch messageBatch = await sender.CreateMessageBatchAsync();
+
+                for (int i = 0; i < configurationOptions.Value.BatchSize; i++)
                 {
-                    throw new InvalidOperationException($"Message {i} is too large to fit in the batch.");
+                    if (!messageBatch.TryAddMessage(new ServiceBusMessage($"Message {i}")))
+                    {
+                        throw new InvalidOperationException($"Message {i} is too large to fit in the batch.");
+                    }
                 }
+
+                await sender.SendMessagesAsync(messageBatch);
+
+                logger.LogInformation($"A batch of {configurationOptions.Value.BatchSize} messages has been published to {configurationOptions.Value.QueueName}.");
             }
-
-            await sender.SendMessagesAsync(messageBatch);
-
-            Console.WriteLine($"A batch of {configurationOptions.Value.BatchSize} messages has been published to {configurationOptions.Value.QueueName}.");
+            catch(OperationCanceledException ex)
+            {
+                logger.LogWarning(ex, "Operation was cancelled");
+            }            
         }
     }
 }
