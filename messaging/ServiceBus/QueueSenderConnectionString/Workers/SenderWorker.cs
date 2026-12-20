@@ -12,24 +12,31 @@ namespace QueueSenderConnectionString.Workers
         {
             try
             {
-                using ServiceBusMessageBatch messageBatch = await sender.CreateMessageBatchAsync();
-
-                for (int i = 0; i < configurationOptions.Value.BatchSize; i++)
+                while (!stoppingToken.IsCancellationRequested)
                 {
-                    if (!messageBatch.TryAddMessage(new ServiceBusMessage($"Message {i}")))
+                    using ServiceBusMessageBatch messageBatch = await sender.CreateMessageBatchAsync();
+
+                    for (int i = 0; i < configurationOptions.Value.BatchSize; i++)
                     {
-                        throw new InvalidOperationException($"Message {i} is too large to fit in the batch.");
+                        if (!messageBatch.TryAddMessage(new ServiceBusMessage($"Message {i}")))
+                        {
+                            logger.LogWarning($"Message {i} is too large to fit in the batch.");
+                        }
                     }
-                }
 
-                await sender.SendMessagesAsync(messageBatch);
+                    await sender.SendMessagesAsync(messageBatch);
 
-                logger.LogInformation($"A batch of {configurationOptions.Value.BatchSize} messages has been published to {configurationOptions.Value.QueueName}.");
+                    logger.LogInformation($"A batch of {configurationOptions.Value.BatchSize} messages has been published to {configurationOptions.Value.QueueName}.");
+                }               
             }
-            catch(OperationCanceledException ex)
+            catch (OperationCanceledException ex) when (stoppingToken.IsCancellationRequested)
             {
-                logger.LogWarning(ex, "Operation was cancelled");
-            }            
+                logger.LogInformation(ex, "Operation was cancelled.");
+            }
+            catch (Exception ex)
+            {
+                logger.LogCritical(ex, "Unhandled error.");
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Azure.Messaging.ServiceBus;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -14,6 +15,7 @@ namespace QueueSenderConnectionString.UnitTests
         public async Task ExecuteAsync_WhenMessageSizeIsLessThan256KB_SendMessageSuccess()
         {
             var messages = new List<ServiceBusMessage>();
+            using var cts = new CancellationTokenSource();
 
             //Arrange
             var senderMock = new Mock<ServiceBusSender>();
@@ -25,6 +27,10 @@ namespace QueueSenderConnectionString.UnitTests
             senderMock.Setup(s => s.CreateMessageBatchAsync(It.IsAny<CancellationToken>()))
                                    .ReturnsAsync(batch);
 
+            senderMock.Setup(s => s.SendMessagesAsync(batch, It.IsAny<CancellationToken>()))
+                      .Callback(() => cts.Cancel())
+                      .Returns(Task.CompletedTask);
+
             var configurationOptions = Options.Create(new SenderOptions
             {
                 BatchSize = 5,
@@ -34,7 +40,7 @@ namespace QueueSenderConnectionString.UnitTests
             //Act
             var sut = new SenderWorker(senderMock.Object, configurationOptions, NullLogger<SenderWorker>.Instance);
 
-            await sut.StartAsync(CancellationToken.None);
+            await sut.StartAsync(cts.Token);
             await sut.ExecuteTask!;
 
 
@@ -48,16 +54,24 @@ namespace QueueSenderConnectionString.UnitTests
         public async Task ExecuteAsync_WhenMessageSizeIsGreaterThan256KB_ThrowInvalidOperationException()
         {
             var messages = new List<ServiceBusMessage>();
+            using var cts = new CancellationTokenSource();
+
+            var senderMock = new Mock<ServiceBusSender>();
+            var loggerMock = new Mock<ILogger<SenderWorker>>();
 
             //Arrange
-            var senderMock = new Mock<ServiceBusSender>();
             var batch = ServiceBusModelFactory.ServiceBusMessageBatch(
-                batchSizeBytes: 262144,
+                batchSizeBytes: 1024,
                 batchMessageStore: messages,
-                tryAddCallback: _ => false);
+                tryAddCallback: msg => msg.Body.ToString() != "Message 0");
 
             senderMock.Setup(s => s.CreateMessageBatchAsync(It.IsAny<CancellationToken>()))
                                    .ReturnsAsync(batch);
+
+            senderMock.Setup(s => s.SendMessagesAsync(batch, It.IsAny<CancellationToken>()))
+                      .Callback(() => cts.Cancel())
+                      .Returns(Task.CompletedTask);
+
 
             var configurationOptions = Options.Create(new SenderOptions
             {
@@ -66,14 +80,24 @@ namespace QueueSenderConnectionString.UnitTests
             });
 
             //Act
-            var sut = new SenderWorker(senderMock.Object, configurationOptions, NullLogger<SenderWorker>.Instance);
+            var sut = new SenderWorker(senderMock.Object, configurationOptions, loggerMock.Object);
 
-            await sut.StartAsync(CancellationToken.None);
+            await sut.StartAsync(cts.Token);
+            await sut.ExecuteTask!;
 
             //Assert
-            var ex = Assert.ThrowsAsync<InvalidOperationException>(async () => await sut.ExecuteTask!);
-            Assert.That(ex.Message, Does.Contain("Message 0 is too large"));
-            senderMock.Verify(s => s.SendMessagesAsync(It.IsAny<ServiceBusMessageBatch>(), It.IsAny<CancellationToken>()), Times.Never);
+            Assert.That(messages, Has.Count.EqualTo(4));
+            Assert.That(messages.Select(m => m.Body.ToString()), Does.Not.Contain("Message 0"));
+            senderMock.Verify(s => s.SendMessagesAsync(batch, It.IsAny<CancellationToken>()), Times.Once);
+
+            loggerMock.Verify(
+                x => x.Log(
+                    LogLevel.Warning,
+                    It.IsAny<EventId>(),
+                    It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains("Message 0 is too large to fit in the batch.")),
+                    null,
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+                Times.Once);
         }
     }
 }
