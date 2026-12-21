@@ -1,4 +1,4 @@
-name: Provision Messaging Infrastructure (Container Registry & Service Bus)
+name: Provision Messaging (Container Registry & Service Bus)
 
 on:
   workflow_dispatch:

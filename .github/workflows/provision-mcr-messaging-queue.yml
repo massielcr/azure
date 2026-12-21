@@ -57,5 +57,4 @@ jobs:
           az servicebus queue create \
             --resource-group "${{ inputs.resourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --name "${{ inputs.serviceBusQueueName }}" \
-            --dead-lettering-on-message-expiration true
+            --name "${{ inputs.serviceBusQueueName }}"
