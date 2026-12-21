@@ -58,3 +58,22 @@ jobs:
             --resource-group "${{ inputs.resourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
             --name "${{ inputs.serviceBusQueueName }}"
+
+      - name: Create Queue Shared Access Policies
+        run: |
+          set -euo pipefail
+          az servicebus queue authorization-rule create \
+            --resource-group "${{ inputs.resourceGroupName }}" \
+            --namespace-name "${{ inputs.serviceBusNamespace }}" \
+            --queue-name "${{ inputs.serviceBusQueueName }}" \
+            --name "sender-policy" \
+            --rights Send \
+            --output none
+
+          az servicebus queue authorization-rule create \
+            --resource-group "${{ inputs.resourceGroupName }}" \
+            --namespace-name "${{ inputs.serviceBusNamespace }}" \
+            --queue-name "${{ inputs.serviceBusQueueName }}" \
+            --name "receiver-policy" \
+            --rights Listen \
+            --output none
