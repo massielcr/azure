@@ -1,4 +1,4 @@
-name: Create Container Registry
+name: Provision Container Registry
 
 on:
   workflow_dispatch:

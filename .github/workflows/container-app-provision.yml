@@ -1,4 +1,4 @@
-name: Create Container Instance
+name: Provision Container App
 
 on:
   workflow_dispatch:
