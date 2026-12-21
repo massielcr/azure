@@ -1,4 +1,4 @@
-name: Provision Container Registry
+name: Provision Messaging Infrastructure (Container Registry & Service Bus)
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ on:
         required: true
         default: 'mcrmessagingregistry2026'
         type: string
-      sku:
+      containerRegistrySku:
         description: 'Pricing tier / SKU'
         required: true
         default: 'Standard'
@@ -22,6 +22,21 @@ on:
           - Basic
           - Standard
           - Premium
+      serviceBusNamespaceName:
+        description: 'Globally unique alphanumeric name (no hyphens)' 
+        required: true
+        default: 'mcr-messaging-servicebus'
+        type: string
+      serviceBusSku:
+        description: 'Pricing tier / SKU'
+        required: true
+        default: 'Standard'
+        type: choice
+        options:
+          - Basic
+          - Standard
+          - Premium
+
 
 permissions:
   id-token: write
@@ -52,5 +67,14 @@ jobs:
             --resource-group "${{ inputs.resourceGroupName }}" \
             --name "${{ inputs.containerRegistryName }}" \
             --location "${{ env.LOCATION }}" \
-            --sku "${{ inputs.sku }}" \
+            --sku "${{ inputs.containerRegistrySku }}" \
             --admin-enabled true
+
+      - name: Create Service Bus Namespace
+        run: |
+          az servicebus namespace create \
+            --resource-group "${{ inputs.resourceGroupName }}" \
+            --name "${{ inputs.serviceBusNamespaceName }}" \
+            --location "${{ env.LOCATION }}" \
+            --sku "${{ inputs.containerRegistrySku }}" \
+            --disable-local-auth true
