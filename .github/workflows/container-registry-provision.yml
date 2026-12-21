@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       resourceGroupName:
-        description: 'Name of the container registry resource group'
+        description: 'Container Registry Resource Group'
         required: true
         default: 'mcr-messaging-registry-rg'
         type: string
       containerRegistryName:
-        description: 'Globally unique alphanumeric name (no hyphens)'
+        description: 'Container Registry'
         required: true
         default: 'mcrmessagingregistry2026'
         type: string
@@ -22,8 +22,8 @@ on:
           - Basic
           - Standard
           - Premium
-      serviceBusNamespaceName:
-        description: 'Globally unique alphanumeric name (no hyphens)' 
+      serviceBusNamespace:
+        description: 'Service Bus Namespace'
         required: true
         default: 'mcr-messaging-servicebus'
         type: string
@@ -74,7 +74,7 @@ jobs:
         run: |
           az servicebus namespace create \
             --resource-group "${{ inputs.resourceGroupName }}" \
-            --name "${{ inputs.serviceBusNamespaceName }}" \
+            --name "${{ inputs.serviceBusNamespace }}" \
             --location "${{ env.LOCATION }}" \
-            --sku "${{ inputs.containerRegistrySku }}" \
+            --sku "${{ inputs.serviceBusSku }}" \
             --disable-local-auth true
