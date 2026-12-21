@@ -77,4 +77,4 @@ jobs:
             --name "${{ inputs.serviceBusNamespace }}" \
             --location "${{ env.LOCATION }}" \
             --sku "${{ inputs.serviceBusSku }}" \
-            --disable-local-auth true
+            --disable-local-auth false
