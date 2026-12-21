@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       resourceGroupName:
-        description: 'Container Registry Resource Group'
+        description: 'Resource Group'
         required: true
         default: 'mcr-messaging-rg'
         type: string
@@ -68,7 +68,7 @@ jobs:
             --name "${{ inputs.containerRegistryName }}" \
             --location "${{ env.LOCATION }}" \
             --sku "${{ inputs.containerRegistrySku }}" \
-            --admin-enabled true
+            --admin-enabled false
 
       - name: Create Service Bus Namespace
         run: |
