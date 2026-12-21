@@ -6,12 +6,12 @@ on:
       resourceGroupName:
         description: 'Name of the container registry resource group'
         required: true
-        default: 'messaging-registry-rg'
+        default: 'mcr-messaging-registry-rg'
         type: string
       containerRegistryName:
         description: 'Globally unique alphanumeric name (no hyphens)'
         required: true
-        default: 'messagingregistry2026'
+        default: 'mcrmessagingregistry2026'
         type: string
       sku:
         description: 'Pricing tier / SKU'
