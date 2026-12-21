@@ -1,3 +1,3 @@
 # azure
 
-[![Provision Container Registry](https://github.com/massielcr/azure/actions/workflows/container-registry-provision.yml/badge.svg)](https://github.com/massielcr/azure/actions/workflows/container-registry-provision.yml)
+[![Provision Messaging Infrastructure (Container Registry & Service Bus)](https://github.com/massielcr/azure/actions/workflows/provision-mcr-messaging-init.yml/badge.svg)](https://github.com/massielcr/azure/actions/workflows/provision-mcr-messaging-init.yml)
