@@ -12,7 +12,9 @@ namespace QueueSenderConnectionString.Workers
         {
             try
             {
-                while (!stoppingToken.IsCancellationRequested)
+                int counter = 0;
+
+                while (!stoppingToken.IsCancellationRequested && counter < configurationOptions.Value.TotalSize)
                 {
                     using ServiceBusMessageBatch messageBatch = await sender.CreateMessageBatchAsync();
 
@@ -23,6 +25,8 @@ namespace QueueSenderConnectionString.Workers
                             logger.LogWarning($"Message {i} is too large to fit in the batch.");
                         }
                     }
+
+                    counter += configurationOptions.Value.BatchSize;
 
                     await sender.SendMessagesAsync(messageBatch);
 

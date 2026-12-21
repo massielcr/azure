@@ -10,5 +10,6 @@ namespace QueueSenderConnectionString.Configuration
         public ServiceBusTransportType TransportType { get; set; } = ServiceBusTransportType.AmqpWebSockets;
         public string QueueName { get; set; } = string.Empty;
         public int BatchSize { get; set; } = 3;
+        public int TotalSize { get; set; }
     }
 }

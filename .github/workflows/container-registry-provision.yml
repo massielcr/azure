@@ -1,0 +1,56 @@
+name: Create Container Registry
+
+on:
+  workflow_dispatch:
+    inputs:
+      resourceGroupName:
+        description: 'Name of the container registry resource group'
+        required: true
+        default: 'messaging-registry-rg'
+        type: string
+      containerRegistryName:
+        description: 'Globally unique alphanumeric name (no hyphens)'
+        required: true
+        default: 'messagingregistry2026'
+        type: string
+      sku:
+        description: 'Pricing tier / SKU'
+        required: true
+        default: 'Standard'
+        type: choice
+        options:
+          - Basic
+          - Standard
+          - Premium
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  create-registry:
+    runs-on: ubuntu-latest
+    env:
+      LOCATION: 'canadacentral'
+    steps:
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create Resource Group
+        run: |
+          az group create \
+            --name "${{ inputs.resourceGroupName }}" \
+            --location "${{ env.LOCATION }}"
+
+      - name: Create Container Registry
+        run: |
+          az acr create \
+            --resource-group "${{ inputs.resourceGroupName }}" \
+            --name "${{ inputs.containerRegistryName }}" \
+            --location "${{ env.LOCATION }}" \
+            --sku "${{ inputs.sku }}" \
+            --admin-enabled true
