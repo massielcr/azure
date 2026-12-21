@@ -6,7 +6,7 @@ on:
       resourceGroupName:
         description: 'Container Registry Resource Group'
         required: true
-        default: 'mcr-messaging-registry-rg'
+        default: 'mcr-messaging-rg'
         type: string
       containerRegistryName:
         description: 'Container Registry'
