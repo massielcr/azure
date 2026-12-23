@@ -1,0 +1,21 @@
+services:
+  producer:
+    build:
+      context: .
+      dockerfile: QueueProducerConnectionString/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ServiceBus__ConnectionString: "${PRODUCER_SERVICEBUS_CONNECTION_STRING}"
+      ServiceBus__QueueName: "orders-queue-connectionstring"
+      ServiceBus__TransportType: "AmqpWebSockets"
+
+  consumer:
+    build:
+      context: .
+      dockerfile: QueueConsumerConnectionString/Dockerfile
+    environment:
+      ServiceBus__ConnectionString: "${CONSUMER_SERVICEBUS_CONNECTION_STRING}"
+      ServiceBus__QueueName: "orders-queue-connectionstring"
+      ServiceBus__TransportType: "AmqpWebSockets"
