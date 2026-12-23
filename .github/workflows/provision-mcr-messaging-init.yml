@@ -1,4 +1,4 @@
-name: Provision Messaging (Container Registry & Service Bus)
+name: IaC - Container Registry & Service Bus
 
 on:
   workflow_dispatch:

@@ -1,4 +1,4 @@
-name: Provision ServiceBus Queue
+name: IaC - ServiceBus Queue
 
 on:
   workflow_dispatch:
