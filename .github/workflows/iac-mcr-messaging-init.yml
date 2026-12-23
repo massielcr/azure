@@ -1,5 +1,8 @@
 name: IaC - Container Registry & Service Bus
 
+env:
+  LOCATION: 'canadacentral'
+
 on:
   workflow_dispatch:
     inputs:
@@ -37,16 +40,13 @@ on:
           - Standard
           - Premium
 
-
 permissions:
   id-token: write
   contents: read
 
 jobs:
-  create-registry:
+  create-base-infra:
     runs-on: ubuntu-latest
-    env:
-      LOCATION: 'canadacentral'
     steps:
       - name: Azure Login
         uses: azure/login@v2
@@ -57,12 +57,14 @@ jobs:
 
       - name: Create Resource Group
         run: |
+          set -euo pipefail
           az group create \
             --name "${{ inputs.resourceGroupName }}" \
             --location "${{ env.LOCATION }}"
 
       - name: Create Container Registry
         run: |
+          set -euo pipefail
           az acr create \
             --resource-group "${{ inputs.resourceGroupName }}" \
             --name "${{ inputs.containerRegistryName }}" \
@@ -72,6 +74,7 @@ jobs:
 
       - name: Create Service Bus Namespace
         run: |
+          set -euo pipefail
           az servicebus namespace create \
             --resource-group "${{ inputs.resourceGroupName }}" \
             --name "${{ inputs.serviceBusNamespace }}" \

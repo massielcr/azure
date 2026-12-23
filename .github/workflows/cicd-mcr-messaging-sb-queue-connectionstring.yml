@@ -1,0 +1,60 @@
+name: CI/CD - ServiceBus Queue Containers (Connection String)
+
+env:
+  PRODUCER_CONTEXT: './producer'
+  CONSUMER_CONTEXT: './consumer'
+
+on:
+  workflow_dispatch:
+    inputs:
+      resourcesPrefix:
+        description: 'Image Name Prefix'
+        required: true
+        default: 'sb-queue-connectionstring'
+        type: string
+      containerRegistryName:
+        description: 'Container Registry Name'
+        required: true
+        default: 'mcrmessagingregistry2026'
+        type: choice
+        options:
+          - mcrmessagingregistry2026
+      imageTag:
+        description: 'Image Tag'
+        required: true
+        default: '1.0.0'
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build & Push Producer Image
+        run: |
+          set -euo pipefail
+          az acr build \
+            --registry "${{ inputs.containerRegistryName }}" \
+            --image "${{ inputs.resourcesPrefix }}-producer:${{ inputs.imageTag }}" \
+            "${{ env.PRODUCER_CONTEXT }}"
+
+      - name: Build & Push Consumer Image
+        run: |
+          set -euo pipefail
+          az acr build \
+            --registry "${{ inputs.containerRegistryName }}" \
+            --image "${{ inputs.resourcesPrefix }}-consumer:${{ inputs.imageTag }}" \
+            "${{ env.CONSUMER_CONTEXT }}"
