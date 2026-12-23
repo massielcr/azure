@@ -14,7 +14,14 @@ on:
         description: 'ACA Resources Prefix'
         required: true
         default: 'sb-queue-connectionstring'
-        type: string      
+        type: string   
+      serviceBusQueueName:
+        description: 'Service Bus Queue Name'
+        required: true
+        default: 'orders-queue-connectionstring'
+        type: choice
+        options:
+          - orders-queue-connectionstring   
       acrServiceBusResourceGroupName:
         description: 'ACR & Service Bus Resource Group'
         required: true
@@ -26,14 +33,7 @@ on:
         description: 'Service Bus Namespace'
         required: true
         default: 'mcr-messaging-servicebus'
-        type: string
-      serviceBusQueueName:
-        description: 'Service Bus Queue Name'
-        required: true
-        default: 'orders-queue-connectionstring'
-        type: choice
-        options:
-          - orders-queue-connectionstring
+        type: string      
       containerRegistryName:
         description: 'Container Registry Name'
         required: true
@@ -88,7 +88,6 @@ jobs:
             --query "{name:name, sku:sku.name, status:status}" \
             -o table     
 
-
       - name: Create Service Bus Queue
         run: |
           set -euo pipefail
@@ -123,8 +122,8 @@ jobs:
       ACA_RESOURCE_GROUP: '${{ inputs.resourcesPrefix }}-rg'
       ACA_ENVIRONMENT_NAME: '${{ inputs.resourcesPrefix }}-env'
       ACR_SERVER: '${{ inputs.containerRegistryName }}.azurecr.io'
-      ACR_PRODUCER_IMAGE: '${{ env.ACR_SERVER }}/${{ inputs.resourcesPrefix }}-${{ env.ACA_PRODUCER_CONTAINER_NAME }}:${{ inputs.imageTag }}'
-      ACR_CONSUMER_IMAGE: '${{ env.ACR_SERVER }}/${{ inputs.resourcesPrefix }}-${{ env.ACA_CONSUMER_CONTAINER_NAME }}:${{ inputs.imageTag }}'
+      ACR_PRODUCER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-producer:${{ inputs.imageTag }}'
+      ACR_CONSUMER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-consumer:${{ inputs.imageTag }}'
 
     steps:
       - name: Azure Login
@@ -206,7 +205,7 @@ jobs:
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
             --queue-name "${{ inputs.serviceBusQueueName }}" \
-            --name "${{ env.CONSUMER_POLICY_NAME }}" \
+            --name "${{ env.RECEIVER_POLICY_NAME }}" \
             --query primaryConnectionString -o tsv | sed 's/;EntityPath=.*//')
 
           echo "::add-mask::$PRODUCER_CONN"
