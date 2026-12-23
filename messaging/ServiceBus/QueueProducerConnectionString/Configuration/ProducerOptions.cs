@@ -2,7 +2,7 @@
 
 namespace QueueSenderConnectionString.Configuration
 {
-    public class SenderOptions
+    public class ProducerOptions
     {
         public const string SectionName = "ServiceBus";
 

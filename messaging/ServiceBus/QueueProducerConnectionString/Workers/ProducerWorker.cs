@@ -6,7 +6,7 @@ using QueueSenderConnectionString.Configuration;
 
 namespace QueueSenderConnectionString.Workers
 {
-    public class SenderWorker(ServiceBusSender sender, IOptions<SenderOptions> configurationOptions, ILogger<SenderWorker> logger) : BackgroundService
+    public class ProducerWorker(ServiceBusSender sender, IOptions<ProducerOptions> configurationOptions, ILogger<ProducerWorker> logger) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {

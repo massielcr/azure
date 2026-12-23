@@ -10,15 +10,15 @@ using QueueSenderConnectionString.Workers;
 var builder = Host.CreateApplicationBuilder(args);
 
 
-builder.Services.AddOptions<SenderOptions>()
-    .Bind(builder.Configuration.GetSection(SenderOptions.SectionName))
+builder.Services.AddOptions<ProducerOptions>()
+    .Bind(builder.Configuration.GetSection(ProducerOptions.SectionName))
     .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), "ServiceBus:ConnectionString is required")
     .Validate(o => !string.IsNullOrWhiteSpace(o.QueueName), "ServiceBus:QueueName is required")
     .ValidateOnStart();
 
 builder.Services.AddSingleton(sp =>
 {
-    var configurationOptions = sp.GetRequiredService<IOptions<SenderOptions>>().Value;
+    var configurationOptions = sp.GetRequiredService<IOptions<ProducerOptions>>().Value;
 
     ServiceBusClientOptions options = new()
     {
@@ -31,14 +31,14 @@ builder.Services.AddSingleton(sp =>
 
 builder.Services.AddSingleton(sp =>
 {
-    var configurationOptions = sp.GetRequiredService<IOptions<SenderOptions>>().Value;
+    var configurationOptions = sp.GetRequiredService<IOptions<ProducerOptions>>().Value;
 
     var client = sp.GetRequiredService<ServiceBusClient>();
 
     return client.CreateSender(configurationOptions.QueueName);
 });
 
-builder.Services.AddHostedService<SenderWorker>();
+builder.Services.AddHostedService<ProducerWorker>();
 
 
 IHost host = builder.Build();

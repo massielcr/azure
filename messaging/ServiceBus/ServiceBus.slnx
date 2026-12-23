@@ -1,8 +1,8 @@
 <Solution>
   <Folder Name="/Connection String/">
-    <Project Path="QueueProcesorConnectionString.UnitTests/QueueProcesorConnectionString.UnitTests.csproj" Id="df5aec92-5820-492b-bf9b-465286c34cae" />
-    <Project Path="QueueProcesorConnectionString/QueueProcesorConnectionString.csproj" />
-    <Project Path="QueueSenderConnectionString.UnitTests/QueueSenderConnectionString.UnitTests.csproj" Id="f91e64fe-e5b1-4b61-923c-7f4b09009620" />
-    <Project Path="QueueSenderConnectionString/QueueSenderConnectionString.csproj" />
+    <Project Path="QueueConsumerConnectionString.UnitTests/QueueConsumerConnectionString.UnitTests.csproj" Id="df5aec92-5820-492b-bf9b-465286c34cae" />
+    <Project Path="QueueConsumerConnectionString/QueueConsumerConnectionString.csproj" />
+    <Project Path="QueueProducerConnectionString.UnitTests/QueueProducerConnectionString.UnitTests.csproj" Id="f91e64fe-e5b1-4b61-923c-7f4b09009620" />
+    <Project Path="QueueProducerConnectionString/QueueProducerConnectionString.csproj" />
   </Folder>
 </Solution>

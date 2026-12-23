@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace QueueProcesorConnectionString.Workers
 {
-    public class ProcessorWorker(ServiceBusProcessor processor, ILogger<ProcessorWorker> logger) : BackgroundService
+    public class ConsumerWorker(ServiceBusProcessor processor, ILogger<ConsumerWorker> logger) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {

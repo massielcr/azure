@@ -9,8 +9,8 @@ using QueueProcesorConnectionString.Workers;
 var builder = Host.CreateApplicationBuilder(args);
 
 
-builder.Services.AddOptions<ProcessorOptions>()
-    .Bind(builder.Configuration.GetSection(ProcessorOptions.SectionName))
+builder.Services.AddOptions<ConsumerOptions>()
+    .Bind(builder.Configuration.GetSection(ConsumerOptions.SectionName))
     .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString), "ServiceBus:ConnectionString is required")
     .Validate(o => !string.IsNullOrWhiteSpace(o.QueueName), "ServiceBus:QueueName is required")
     .ValidateOnStart();
@@ -18,14 +18,14 @@ builder.Services.AddOptions<ProcessorOptions>()
 
 builder.Services.AddSingleton(sp =>
 {
-    var configurationOptions = sp.GetRequiredService<IOptions<ProcessorOptions>>().Value;
+    var configurationOptions = sp.GetRequiredService<IOptions<ConsumerOptions>>().Value;
 
     return new ServiceBusClient(configurationOptions.ConnectionString);
 });
 
 builder.Services.AddSingleton(sp =>
 {
-    var configurationOptions = sp.GetRequiredService<IOptions<ProcessorOptions>>().Value;
+    var configurationOptions = sp.GetRequiredService<IOptions<ConsumerOptions>>().Value;
 
     var client = sp.GetRequiredService<ServiceBusClient>();
 
@@ -39,7 +39,7 @@ builder.Services.AddSingleton(sp =>
 });
 
 
-builder.Services.AddHostedService<ProcessorWorker>();
+builder.Services.AddHostedService<ConsumerWorker>();
 
 
 IHost host = builder.Build();

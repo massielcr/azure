@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\QueueSenderConnectionString\QueueSenderConnectionString.csproj" />
+    <ProjectReference Include="..\QueueProducerConnectionString\QueueProducerConnectionString.csproj" />
   </ItemGroup>
 
   <ItemGroup>

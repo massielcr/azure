@@ -1,6 +1,6 @@
 ﻿namespace QueueProcesorConnectionString.Configuration
 {
-    public class ProcessorOptions
+    public class ConsumerOptions
     {
         public const string SectionName = "ServiceBus";
 

@@ -1,6 +1,6 @@
 ﻿namespace QueueProcesorConnectionString.UnitTests
 {
-    public class ProcessorWorkerTests
+    public class ConsumerWorkerTests
     {
         [Test]
         public void ExecuteAsync_WhenThereAreMessages_HandleMessagesSucessfully()

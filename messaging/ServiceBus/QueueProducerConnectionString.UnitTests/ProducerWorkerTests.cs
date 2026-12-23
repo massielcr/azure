@@ -9,7 +9,7 @@ using QueueSenderConnectionString.Workers;
 namespace QueueSenderConnectionString.UnitTests
 {
     [TestFixture]
-    public class SenderWorkerTests
+    public class ProducerWorkerTests
     {
         [Test]
         public async Task ExecuteAsync_WhenMessageSizeIsLessThan256KB_SendMessageSuccess()
@@ -31,14 +31,15 @@ namespace QueueSenderConnectionString.UnitTests
                       .Callback(() => cts.Cancel())
                       .Returns(Task.CompletedTask);
 
-            var configurationOptions = Options.Create(new SenderOptions
+            var configurationOptions = Options.Create(new ProducerOptions
             {
                 BatchSize = 5,
-                QueueName = "orders-queue"
+                TotalSize = 10,
+                QueueName = "orders-queue-connectionstring"
             });
 
             //Act
-            var sut = new SenderWorker(senderMock.Object, configurationOptions, NullLogger<SenderWorker>.Instance);
+            var sut = new ProducerWorker(senderMock.Object, configurationOptions, NullLogger<ProducerWorker>.Instance);
 
             await sut.StartAsync(cts.Token);
             await sut.ExecuteTask!;
@@ -57,7 +58,7 @@ namespace QueueSenderConnectionString.UnitTests
             using var cts = new CancellationTokenSource();
 
             var senderMock = new Mock<ServiceBusSender>();
-            var loggerMock = new Mock<ILogger<SenderWorker>>();
+            var loggerMock = new Mock<ILogger<ProducerWorker>>();
 
             //Arrange
             var batch = ServiceBusModelFactory.ServiceBusMessageBatch(
@@ -73,14 +74,15 @@ namespace QueueSenderConnectionString.UnitTests
                       .Returns(Task.CompletedTask);
 
 
-            var configurationOptions = Options.Create(new SenderOptions
+            var configurationOptions = Options.Create(new ProducerOptions
             {
                 BatchSize = 5,
+                TotalSize = 10,
                 QueueName = "orders-queue"
             });
 
             //Act
-            var sut = new SenderWorker(senderMock.Object, configurationOptions, loggerMock.Object);
+            var sut = new ProducerWorker(senderMock.Object, configurationOptions, loggerMock.Object);
 
             await sut.StartAsync(cts.Token);
             await sut.ExecuteTask!;
