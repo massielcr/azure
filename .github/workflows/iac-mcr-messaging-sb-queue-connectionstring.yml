@@ -50,6 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ACA_RESOURCE_GROUP: '${{ inputs.resourcesPrefix }}-rg'
+      ACA_LAW_NAME: '${{ inputs.resourcesPrefix }}-law'
       ACA_ENVIRONMENT_NAME: '${{ inputs.resourcesPrefix }}-env'
       ACR_SERVER: '${{ inputs.containerRegistryName }}.azurecr.io'
       ACR_PRODUCER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-producer:${{ inputs.imageTag }}'
@@ -104,8 +105,8 @@ jobs:
           set -euo pipefail
           az group create \
             --name "${{ env.ACA_RESOURCE_GROUP }}" \
-            --location "${{ env.LOCATION }}"      
-
+            --location "${{ env.LOCATION }}"
+            
       - name: Get ACR Pull Identity ID
         id: identities
         run: |
@@ -140,13 +141,40 @@ jobs:
           echo "producer_conn=$PRODUCER_CONN" >> "$GITHUB_OUTPUT"
           echo "consumer_conn=$CONSUMER_CONN" >> "$GITHUB_OUTPUT"
       
+      - name: Create Log Analytics Workspace
+        id: law
+        run: |
+          set -euo pipefail
+          az monitor log-analytics workspace create \
+            --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
+            --workspace-name "${{ env.ACA_LAW_NAME }}" \
+            --location "${{ env.LOCATION }}" \
+            --output none
+
+          LAW_ID=$(az monitor log-analytics workspace show \
+            --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
+            --workspace-name "${{ env.ACA_LAW_NAME }}" \
+            --query customerId -o tsv)
+
+          LAW_KEY=$(az monitor log-analytics workspace get-shared-keys \
+            --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
+            --workspace-name "${{ env.ACA_LAW_NAME }}" \
+            --query primarySharedKey -o tsv)
+
+          echo "::add-mask::$LAW_KEY"
+          echo "workspace-id=$LAW_ID" >> "$GITHUB_OUTPUT"
+          echo "workspace-key=$LAW_KEY" >> "$GITHUB_OUTPUT"
+
       - name: Create ACA Environment
         run: |
           set -euo pipefail
           az containerapp env create \
             --name "${{ env.ACA_ENVIRONMENT_NAME }}" \
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
-            --location "${{ env.LOCATION }}"
+            --location "${{ env.LOCATION }}" \
+            --logs-destination log-analytics \
+            --logs-workspace-id "${{ steps.law.outputs.workspace-id }}" \
+            --logs-workspace-key "${{ steps.law.outputs.workspace-key }}"
 
       - name: Deploy Producer Job (Manual Triggered)
         run: |
@@ -155,15 +183,15 @@ jobs:
             --name "${{ env.ACA_PRODUCER_CONTAINER_NAME }}" \
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
             --environment "${{ env.ACA_ENVIRONMENT_NAME }}" \
+            --registry-server "${{ env.ACR_SERVER }}" \
+            --registry-identity "${{ steps.identities.outputs.acr-identity-id }}" \
+            --image "${{ env.ACR_PRODUCER_IMAGE }}" \
             --trigger-type "Manual" \
             --replica-timeout 300 \
             --replica-retry-limit 1 \
             --parallelism 1 \
             --replica-completion-count 1 \
-            --registry-server "${{ env.ACR_SERVER }}" \
-            --image "${{ env.ACR_PRODUCER_IMAGE }}" \
-            --user-assigned "${{ steps.identities.outputs.acr-identity-id }}" \
-            --registry-identity "${{ steps.identities.outputs.acr-identity-id }}" \
+            --user-assigned "${{ steps.identities.outputs.acr-identity-id }}" \ 
             --secrets "sb-producer-conn=${{ steps.sb-keys.outputs.producer_conn }}" \
             --env-vars "ServiceBus__ConnectionString=secretref:sb-producer-conn" \
                       "ServiceBus__QueueName=${{ env.QUEUE_CONN_STRING_NAME }}"
@@ -175,10 +203,10 @@ jobs:
             --name "${{ env.ACA_CONSUMER_CONTAINER_NAME }}" \
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
             --environment "${{ env.ACA_ENVIRONMENT_NAME }}" \
-            --image "${{ env.ACR_CONSUMER_IMAGE }}" \
-            --user-assigned "${{ steps.identities.outputs.acr-identity-id }}" \
             --registry-server "${{ env.ACR_SERVER }}" \
             --registry-identity "${{ steps.identities.outputs.acr-identity-id }}" \
+            --image "${{ env.ACR_CONSUMER_IMAGE }}" \
+            --user-assigned "${{ steps.identities.outputs.acr-identity-id }}" \
             --min-replicas 0 \
             --max-replicas 5 \
             --secrets "sb-consumer-conn=${{ steps.sb-keys.outputs.consumer_conn }}" \
