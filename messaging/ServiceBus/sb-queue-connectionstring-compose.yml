@@ -9,7 +9,7 @@ services:
     environment:
       ASPNETCORE_URLS: "http://+:8080"
       ServiceBus__ConnectionString: "${PRODUCER_SERVICEBUS_CONNECTION_STRING:-}"
-      ServiceBus__QueueName: "orders-queue-connectionstring"
+      ServiceBus__QueueName: "sb-queue-connectionstring"
       ServiceBus__TransportType: "AmqpWebSockets"
 
   consumer:
