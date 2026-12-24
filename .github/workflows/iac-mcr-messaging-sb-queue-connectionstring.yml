@@ -148,27 +148,25 @@ jobs:
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
             --location "${{ env.LOCATION }}"
 
-      - name: Deploy Producer App (HTTP Request - Triggered)
+      - name: Deploy Producer Job (Manual Triggered)
         run: |
           set -euo pipefail
-          az containerapp create \
+          az containerapp job create \
             --name "${{ env.ACA_PRODUCER_CONTAINER_NAME }}" \
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
             --environment "${{ env.ACA_ENVIRONMENT_NAME }}" \
+            --trigger-type "Manual" \
+            --replica-timeout 300 \
+            --replica-retry-limit 1 \
+            --parallelism 1 \
+            --replica-completion-count 1 \
+            --registry-server "${{ env.ACR_SERVER }}" \
             --image "${{ env.ACR_PRODUCER_IMAGE }}" \
             --user-assigned "${{ steps.identities.outputs.acr-identity-id }}" \
-            --registry-server "${{ env.ACR_SERVER }}" \
             --registry-identity "${{ steps.identities.outputs.acr-identity-id }}" \
-            --ingress external \
-            --target-port 8080 \
-            --min-replicas 0 \
-            --max-replicas 5 \
-            --scale-rule-name "http-scaling" \
-            --scale-rule-type "http" \
-            --scale-rule-http-concurrency 10 \
             --secrets "sb-producer-conn=${{ steps.sb-keys.outputs.producer_conn }}" \
             --env-vars "ServiceBus__ConnectionString=secretref:sb-producer-conn" \
-                       "ServiceBus__QueueName=${{ env.QUEUE_CONN_STRING_NAME }}"
+                      "ServiceBus__QueueName=${{ env.QUEUE_CONN_STRING_NAME }}"
 
       - name: Deploy Consumer App (Queue Message - Triggered)
         run: |

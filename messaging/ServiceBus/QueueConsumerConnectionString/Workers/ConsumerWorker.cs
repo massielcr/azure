@@ -13,12 +13,11 @@ namespace QueueProcesorConnectionString.Workers
 
             try
             {
-                while (!stoppingToken.IsCancellationRequested)
-                {
-                    logger.LogInformation("Starting processor worker");
+                logger.LogInformation("Starting processor worker");
 
-                    await processor.StartProcessingAsync(stoppingToken);
-                }              
+                await processor.StartProcessingAsync(stoppingToken);
+
+                await Task.Delay(Timeout.Infinite, stoppingToken);
             }
             catch(OperationCanceledException ex) when (stoppingToken.IsCancellationRequested)
             {
