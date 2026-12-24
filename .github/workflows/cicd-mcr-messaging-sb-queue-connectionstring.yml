@@ -1,7 +1,11 @@
 name: CI/CD - ACA for ServiceBus Queue (Connection String)
 
 env:
-  COMPOSE_FILE: 'messaging/ServiceBus/sb-queue-connectionstring-compose.yml'
+  COMPOSE_FILE: 'messaging/ServiceBus/sb-queue-connectionstring-compose.yml'  
+  ACA_RESOURCE_GROUP: '${{ inputs.resourcesPrefix }}-rg'  
+  ACR_SERVER: '${{ inputs.containerRegistryName }}.azurecr.io'
+  ACR_PRODUCER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-producer:${{ inputs.imageTag }}'
+  ACR_CONSUMER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-consumer:${{ inputs.imageTag }}'      
 
 on:
   workflow_dispatch:
@@ -31,14 +35,10 @@ permissions:
 jobs:
   build-and-push-images:
     runs-on: ubuntu-latest
-    env:
-      ACR_NAME: '${{ inputs.containerRegistryName }}'
-      RESOURCES_PREFIX: '${{ inputs.resourcesPrefix }}'
-      IMAGE_TAG: '${{ inputs.imageTag }}'
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v4    
+        
       - name: Azure Login
         uses: azure/login@v2
         with:
@@ -56,3 +56,46 @@ jobs:
           set -euo pipefail
           docker compose -f "${{ env.COMPOSE_FILE }}" build
           docker compose -f "${{ env.COMPOSE_FILE }}" push
+
+  update-existing-apps:
+    needs: build-and-push-images
+    runs-on: ubuntu-latest    
+    env:
+      ACA_PRODUCER_CONTAINER_NAME: 'producer'
+      ACA_CONSUMER_CONTAINER_NAME: 'consumer'
+    steps:
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Update Container Apps If They Exist
+        shell: python
+        run: |
+          import os, shutil, subprocess
+
+          az = shutil.which("az")
+          rg = os.environ["ACA_RESOURCE_GROUP"]
+          targets = [
+              (os.environ["PRODUCER_APP_NAME"], os.environ["ACR_PRODUCER_IMAGE"]),
+              (os.environ["CONSUMER_APP_NAME"], os.environ["ACR_CONSUMER_IMAGE"]),
+          ]
+
+          for app_name, image in targets:
+              check = subprocess.run(
+                  [az, "containerapp", "show", "--name", app_name, "--resource-group", rg],
+                  stdout=subprocess.DEVNULL,
+                  stderr=subprocess.DEVNULL,
+              )
+
+              if check.returncode == 0:
+                  print(f"Updating existing Container App: {app_name} -> {image}")
+                  subprocess.run(
+                      [az, "containerapp", "update", "--name", app_name, "--resource-group", rg, "--image", image],
+                      check=True,
+                  )
+              else:
+                  print(f"Container App '{app_name}' does not exist yet. Skipping.")
+
