@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           az acr show \
             --name "${{ inputs.containerRegistryName }}" \
-            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \            
+            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --query "{name:name, location:location, sku:sku.name, state:provisioningState}" \
             -o table
 
