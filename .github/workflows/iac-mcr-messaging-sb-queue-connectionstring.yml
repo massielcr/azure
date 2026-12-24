@@ -118,18 +118,12 @@ jobs:
         id: identities
         run: |
           set -euo pipefail
-          PRODUCER_RES_ID=$(az identity show \
-            --name "${{ inputs.resourcesPrefix }}-${{ env.ACA_PRODUCER_CONTAINER_NAME }}-acr-identity" \
+          ACR_IDENTITY_ID=$(az identity show \
+            --name "${{ inputs.containerRegistryName }}-acr-identity" \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --query id -o tsv)
 
-          CONSUMER_RES_ID=$(az identity show \
-            --name "${{ inputs.resourcesPrefix }}-${{ env.ACA_CONSUMER_CONTAINER_NAME }}-acr-identity" \
-            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
-            --query id -o tsv)
-
-          echo "producer_res_id=$PRODUCER_RES_ID" >> "$GITHUB_OUTPUT"
-          echo "consumer_res_id=$CONSUMER_RES_ID" >> "$GITHUB_OUTPUT"
+          echo "acr-identity-id=$ACR_IDENTITY_ID" >> "$GITHUB_OUTPUT"
 
       - name: Get Queue Connection Strings
         id: sb-keys
@@ -162,9 +156,9 @@ jobs:
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
             --environment "${{ env.ACA_ENVIRONMENT_NAME }}" \
             --image "${{ env.ACR_PRODUCER_IMAGE }}" \
-            --user-assigned "${{ steps.identities.outputs.producer_res_id }}" \
+            --user-assigned "${{ steps.identities.outputs.acr-identity-id }}" \
             --registry-server "${{ env.ACR_SERVER }}" \
-            --registry-identity "${{ steps.identities.outputs.producer_res_id }}" \
+            --registry-identity "${{ steps.identities.outputs.acr-identity-id }}" \
             --ingress external \
             --target-port 8080 \
             --min-replicas 0 \
@@ -184,9 +178,9 @@ jobs:
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
             --environment "${{ env.ACA_ENVIRONMENT_NAME }}" \
             --image "${{ env.ACR_CONSUMER_IMAGE }}" \
-            --user-assigned "${{ steps.identities.outputs.consumer_res_id }}" \
+            --user-assigned "${{ steps.identities.outputs.acr-identity-id }}" \
             --registry-server "${{ env.ACR_SERVER }}" \
-            --registry-identity "${{ steps.identities.outputs.consumer_res_id }}" \
+            --registry-identity "${{ steps.identities.outputs.acr-identity-id }}" \
             --min-replicas 0 \
             --max-replicas 5 \
             --secrets "sb-consumer-conn=${{ steps.sb-keys.outputs.consumer_conn }}" \

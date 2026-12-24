@@ -1,0 +1,18 @@
+$INFRA_RG = "mcr-messaging-rg"
+$ACR_NAME = "mcrmessagingregistry2026"
+
+# Create the identity
+$ACR_PRINCIPAL_ID = az identity create `
+  --name "sb-queue-connectionstring-acr-identity" `
+  --resource-group $INFRA_RG `
+  --location "canadacentral" `
+  --query principalId -o tsv
+
+# Get ACR Resource ID & assign AcrPull
+$ACR_ID = az acr show --name $ACR_NAME --resource-group $INFRA_RG --query id -o tsv
+
+az role assignment create `
+  --assignee-object-id $ACR_PRINCIPAL_ID `
+  --assignee-principal-type ServicePrincipal `
+  --role "AcrPull" `
+  --scope $ACR_ID
