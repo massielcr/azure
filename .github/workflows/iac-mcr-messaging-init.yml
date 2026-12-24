@@ -3,7 +3,7 @@ name: IaC - Container Registry & Service Bus (Queues)
 env:
   LOCATION: 'canadacentral'
   QUEUE_PRODUCER_POLICY_NAME: 'producer-policy'
-  QUEUE_RECEIVER_POLICY_NAME: 'receiver-policy'
+  QUEUE_RECEIVER_POLICY_NAME: 'consumer-policy'
   QUEUE_CONN_STRING_NAME: 'sb-queue-connectionstring'
 
 on:

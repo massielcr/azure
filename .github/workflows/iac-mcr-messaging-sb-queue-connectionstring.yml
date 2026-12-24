@@ -4,7 +4,7 @@ env:
   LOCATION: 'canadacentral'
   QUEUE_CONN_STRING_NAME: 'sb-queue-connectionstring'
   QUEUE_PRODUCER_POLICY_NAME: 'producer-policy'
-  QUEUE_RECEIVER_POLICY_NAME: 'receiver-policy'  
+  QUEUE_RECEIVER_POLICY_NAME: 'consumer-policy'  
   ACA_PRODUCER_CONTAINER_NAME: 'producer'
   ACA_CONSUMER_CONTAINER_NAME: 'consumer'
 
