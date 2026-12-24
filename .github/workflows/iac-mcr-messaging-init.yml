@@ -70,7 +70,7 @@ jobs:
           set -euo pipefail
           az acr create \
             --name "${{ inputs.containerRegistryName }}" \
-            --resource-group "${{ inputs.resourceGroupName }}" \      
+            --resource-group "${{ inputs.resourceGroupName }}" \
             --location "${{ env.LOCATION }}" \
             --sku "${{ inputs.containerRegistrySku }}" \
             --admin-enabled false
