@@ -13,15 +13,20 @@ namespace QueueProcesorConnectionString.Workers
 
             try
             {
-                logger.LogInformation("Starting processor worker");
+                while (!stoppingToken.IsCancellationRequested)
+                {
+                    logger.LogInformation("Starting processor worker");
 
-                await processor.StartProcessingAsync(stoppingToken);
-
-                await Task.Delay(Timeout.Infinite, stoppingToken);
+                    await processor.StartProcessingAsync(stoppingToken);
+                }              
             }
-            catch(OperationCanceledException ex)
+            catch(OperationCanceledException ex) when (stoppingToken.IsCancellationRequested)
             {
-                logger.LogWarning($"Worker was cancelled. {ex.Message}");
+                logger.LogWarning($"Operation was cancelled. {ex.Message}");
+            }
+            catch(Exception ex)
+            {
+                logger.LogCritical(ex, "Unhandled Error");
             }
             finally
             {
