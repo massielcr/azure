@@ -3,7 +3,7 @@
     public class ConsumerWorkerTests
     {
         [Test]
-        public void ExecuteAsync_WhenThereAreMessages_HandleMessagesSucessfully()
+        public void ExecuteAsync_WhenThereAreMessagesToConsume_MessageHandlerSuccess()
         {
             Assert.Pass();
         }
