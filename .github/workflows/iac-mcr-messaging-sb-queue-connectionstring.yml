@@ -3,8 +3,8 @@ name: IaC - ACA for ServiceBus Queue (Connection String)
 env:
   LOCATION: 'canadacentral'
   QUEUE_CONN_STRING_NAME: 'sb-queue-connectionstring'
-  QUEUE_PRODUCER_POLICY_NAME: 'producer-policy'
-  QUEUE_RECEIVER_POLICY_NAME: 'consumer-policy'  
+  PRODUCER_SERVICEBUS_CONNECTION_STRING: 'producer-policy'
+  CONSUMER_SERVICEBUS_CONNECTION_STRING: 'consumer-policy'  
   ACA_PRODUCER_CONTAINER_NAME: 'producer'
   ACA_CONSUMER_CONTAINER_NAME: 'consumer'
 
@@ -130,17 +130,17 @@ jobs:
         run: |
           set -euo pipefail
           PRODUCER_CONN=$(az servicebus queue authorization-rule keys list \
+            --name "${{ env.PRODUCER_SERVICEBUS_CONNECTION_STRING }}" \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
-            --name "${{ env.QUEUE_PRODUCER_POLICY_NAME }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \            
             --query primaryConnectionString -o tsv | sed 's/;EntityPath=.*//')
 
           CONSUMER_CONN=$(az servicebus queue authorization-rule keys list \
+            --name "${{ env.CONSUMER_SERVICEBUS_CONNECTION_STRING }}" \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
-            --name "${{ env.QUEUE_RECEIVER_POLICY_NAME }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \            
             --query primaryConnectionString -o tsv | sed 's/;EntityPath=.*//')
 
           echo "::add-mask::$PRODUCER_CONN"

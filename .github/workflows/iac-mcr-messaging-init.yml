@@ -2,8 +2,8 @@ name: IaC - Container Registry & Service Bus (Queues)
 
 env:
   LOCATION: 'canadacentral'
-  QUEUE_PRODUCER_POLICY_NAME: 'producer-policy'
-  QUEUE_RECEIVER_POLICY_NAME: 'consumer-policy'
+  PRODUCER_SERVICEBUS_CONNECTION_STRING: 'producer-policy'
+  CONSUMER_SERVICEBUS_CONNECTION_STRING: 'consumer-policy'
   QUEUE_CONN_STRING_NAME: 'sb-queue-connectionstring'
 
 on:
@@ -69,8 +69,8 @@ jobs:
         run: |
           set -euo pipefail
           az acr create \
-            --resource-group "${{ inputs.resourceGroupName }}" \
             --name "${{ inputs.containerRegistryName }}" \
+            --resource-group "${{ inputs.resourceGroupName }}" \            
             --location "${{ env.LOCATION }}" \
             --sku "${{ inputs.containerRegistrySku }}" \
             --admin-enabled false
@@ -79,8 +79,8 @@ jobs:
         run: |
           set -euo pipefail
           az servicebus namespace create \
-            --resource-group "${{ inputs.resourceGroupName }}" \
             --name "${{ inputs.serviceBusNamespace }}" \
+            --resource-group "${{ inputs.resourceGroupName }}" \            
             --location "${{ env.LOCATION }}" \
             --sku "${{ inputs.serviceBusSku }}" \
             --disable-local-auth false
@@ -89,25 +89,26 @@ jobs:
         run: |
           set -euo pipefail
           az servicebus queue create \
+            --name "${{ env.QUEUE_CONN_STRING_NAME }}" \
             --resource-group "${{ inputs.resourceGroupName }}" \
-            --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --name "${{ env.QUEUE_CONN_STRING_NAME }}"
+            --namespace-name "${{ inputs.serviceBusNamespace }}"
+            
 
       - name: Create Queue Shared Access Policies
         run: |
           set -euo pipefail
           az servicebus queue authorization-rule create \
+            --name "${{ env.PRODUCER_SERVICEBUS_CONNECTION_STRING }}" \
             --resource-group "${{ inputs.resourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
-            --name "${{ env.QUEUE_PRODUCER_POLICY_NAME }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \            
             --rights Send \
             --output none
 
           az servicebus queue authorization-rule create \
+            --name "${{ env.CONSUMER_SERVICEBUS_CONNECTION_STRING }}" \
             --resource-group "${{ inputs.resourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
-            --name "${{ env.QUEUE_RECEIVER_POLICY_NAME }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \            
             --rights Listen \
             --output none
