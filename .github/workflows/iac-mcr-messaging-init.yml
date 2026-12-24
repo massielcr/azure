@@ -80,7 +80,7 @@ jobs:
           set -euo pipefail
           az servicebus namespace create \
             --name "${{ inputs.serviceBusNamespace }}" \
-            --resource-group "${{ inputs.resourceGroupName }}" \            
+            --resource-group "${{ inputs.resourceGroupName }}" \
             --location "${{ env.LOCATION }}" \
             --sku "${{ inputs.serviceBusSku }}" \
             --disable-local-auth false
@@ -101,7 +101,7 @@ jobs:
             --name "${{ env.PRODUCER_SERVICEBUS_CONNECTION_STRING }}" \
             --resource-group "${{ inputs.resourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \            
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
             --rights Send \
             --output none
 
@@ -109,6 +109,6 @@ jobs:
             --name "${{ env.CONSUMER_SERVICEBUS_CONNECTION_STRING }}" \
             --resource-group "${{ inputs.resourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \            
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
             --rights Listen \
             --output none
