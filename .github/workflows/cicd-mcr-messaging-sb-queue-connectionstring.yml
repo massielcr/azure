@@ -1,4 +1,4 @@
-name: Build & Push Images (Connection String)
+name: CI/CD - ACA (ServiceBus - Queue - Connection String)
 
 env:
   COMPOSE_FILE: 'sb-queue-connectionstring-compose.yml'
