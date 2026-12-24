@@ -104,28 +104,20 @@ jobs:
           set -euo pipefail
           az group create \
             --name "${{ env.ACA_RESOURCE_GROUP }}" \
-            --location "${{ env.LOCATION }}"
+            --location "${{ env.LOCATION }}"      
 
-      - name: Create ACA Environment
-        run: |
-          set -euo pipefail
-          az containerapp env create \
-            --name "${{ env.ACA_ENVIRONMENT_NAME }}" \
-            --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
-            --location "${{ env.LOCATION }}"
-
-      - name: Get Pre-Created ACR Pull Identities
+      - name: Get ACR Pull Identity ID
         id: identities
         run: |
           set -euo pipefail
           ACR_IDENTITY_ID=$(az identity show \
-            --name "${{ inputs.containerRegistryName }}-acr-identity" \
+            --name "${{ env.QUEUE_CONN_STRING_NAME }}-acr-identity" \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --query id -o tsv)
 
           echo "acr-identity-id=$ACR_IDENTITY_ID" >> "$GITHUB_OUTPUT"
 
-      - name: Get Queue Connection Strings
+      - name: Get Service Bus Queue Connection Strings
         id: sb-keys
         run: |
           set -euo pipefail
@@ -148,6 +140,14 @@ jobs:
           echo "producer_conn=$PRODUCER_CONN" >> "$GITHUB_OUTPUT"
           echo "consumer_conn=$CONSUMER_CONN" >> "$GITHUB_OUTPUT"
       
+      - name: Create ACA Environment
+        run: |
+          set -euo pipefail
+          az containerapp env create \
+            --name "${{ env.ACA_ENVIRONMENT_NAME }}" \
+            --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
+            --location "${{ env.LOCATION }}"
+
       - name: Deploy Producer App (HTTP Request - Triggered)
         run: |
           set -euo pipefail
