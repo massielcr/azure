@@ -187,7 +187,6 @@ jobs:
             --user-assigned "${{ steps.identities.outputs.consumer_res_id }}" \
             --registry-server "${{ env.ACR_SERVER }}" \
             --registry-identity "${{ steps.identities.outputs.consumer_res_id }}" \
-            --ingress disabled \
             --min-replicas 0 \
             --max-replicas 5 \
             --secrets "sb-consumer-conn=${{ steps.sb-keys.outputs.consumer_conn }}" \
