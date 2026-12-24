@@ -6,6 +6,7 @@
     <Project Path="QueueProducerConnectionString/QueueProducerConnectionString.csproj" />
   </Folder>
   <Folder Name="/Connection String/IaC/">
+    <File Path="sb-queue-connectionstring-acr-Identity.txt" />
     <File Path="sb-queue-connectionstring-compose.yml" />
   </Folder>
 </Solution>
