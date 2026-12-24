@@ -52,7 +52,7 @@ namespace QueueSenderConnectionString.UnitTests
         }
 
         [Test]
-        public async Task ExecuteAsync_WhenMessageSizeIsGreaterThan256KB_ThrowInvalidOperationException()
+        public async Task ExecuteAsync_WhenMessageSizeIsGreaterThan256KB_LogWarning()
         {
             var messages = new List<ServiceBusMessage>();
             using var cts = new CancellationTokenSource();
