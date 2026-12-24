@@ -114,44 +114,19 @@ jobs:
             --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
             --location "${{ env.LOCATION }}"
 
-      - name: Create ACR Pull Identities & Assign Permissions
+      - name: Get Pre-Created ACR Pull Identities
         id: identities
         run: |
           set -euo pipefail
-          PRODUCER_ID_JSON=$(az identity create \
-            --name "${{ env.ACA_PRODUCER_CONTAINER_NAME }}-acr-identity" \
-            --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
-            --location "${{ env.LOCATION }}")
-
-          CONSUMER_ID_JSON=$(az identity create \
-            --name "${{ env.ACA_CONSUMER_CONTAINER_NAME }}-acr-identity" \
-            --resource-group "${{ env.ACA_RESOURCE_GROUP }}" \
-            --location "${{ env.LOCATION }}")
-
-          PRODUCER_RES_ID=$(echo "$PRODUCER_ID_JSON" | jq -r .id)
-          PRODUCER_PRINCIPAL_ID=$(echo "$PRODUCER_ID_JSON" | jq -r .principalId)
-
-          CONSUMER_RES_ID=$(echo "$CONSUMER_ID_JSON" | jq -r .id)
-          CONSUMER_PRINCIPAL_ID=$(echo "$CONSUMER_ID_JSON" | jq -r .principalId)
-
-          ACR_ID=$(az acr show \
-            --name "${{ inputs.containerRegistryName }}" \
+          PRODUCER_RES_ID=$(az identity show \
+            --name "${{ inputs.resourcesPrefix }}-${{ env.ACA_PRODUCER_CONTAINER_NAME }}-acr-identity" \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --query id -o tsv)
 
-          az role assignment create \
-            --assignee-object-id "$PRODUCER_PRINCIPAL_ID" \
-            --assignee-principal-type ServicePrincipal \
-            --role "AcrPull" \
-            --scope "$ACR_ID"
-
-          az role assignment create \
-            --assignee-object-id "$CONSUMER_PRINCIPAL_ID" \
-            --assignee-principal-type ServicePrincipal \
-            --role "AcrPull" \
-            --scope "$ACR_ID"
-
-          sleep 15
+          CONSUMER_RES_ID=$(az identity show \
+            --name "${{ inputs.resourcesPrefix }}-${{ env.ACA_CONSUMER_CONTAINER_NAME }}-acr-identity" \
+            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
+            --query id -o tsv)
 
           echo "producer_res_id=$PRODUCER_RES_ID" >> "$GITHUB_OUTPUT"
           echo "consumer_res_id=$CONSUMER_RES_ID" >> "$GITHUB_OUTPUT"
