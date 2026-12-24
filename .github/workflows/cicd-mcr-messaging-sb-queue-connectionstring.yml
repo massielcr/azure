@@ -1,7 +1,7 @@
 name: CI/CD - ACA for ServiceBus Queue (Connection String)
 
 env:
-  COMPOSE_FILE: 'sb-queue-connectionstring-compose.yml'
+  COMPOSE_FILE: 'messaging/servicebus/sb-queue-connectionstring-compose.yml'
 
 on:
   workflow_dispatch:
