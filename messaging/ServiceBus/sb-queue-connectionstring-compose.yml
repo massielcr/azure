@@ -1,5 +1,6 @@
 services:
   producer:
+    image: ${ACR_NAME:-mcrmessagingregistry2026}.azurecr.io/${RESOURCES_PREFIX:-sb-queue-connectionstring}-producer:${IMAGE_TAG:-1.0.0}
     build:
       context: .
       dockerfile: QueueProducerConnectionString/Dockerfile
@@ -7,15 +8,16 @@ services:
       - "8080:8080"
     environment:
       ASPNETCORE_URLS: "http://+:8080"
-      ServiceBus__ConnectionString: "${PRODUCER_SERVICEBUS_CONNECTION_STRING}"
+      ServiceBus__ConnectionString: "${PRODUCER_SERVICEBUS_CONNECTION_STRING:-}"
       ServiceBus__QueueName: "orders-queue-connectionstring"
       ServiceBus__TransportType: "AmqpWebSockets"
 
   consumer:
+    image: ${ACR_NAME:-mcrmessagingregistry2026}.azurecr.io/${RESOURCES_PREFIX:-sb-queue-connectionstring}-consumer:${IMAGE_TAG:-1.0.0}
     build:
       context: .
       dockerfile: QueueConsumerConnectionString/Dockerfile
     environment:
-      ServiceBus__ConnectionString: "${CONSUMER_SERVICEBUS_CONNECTION_STRING}"
-      ServiceBus__QueueName: "orders-queue-connectionstring"
+      ServiceBus__ConnectionString: "${CONSUMER_SERVICEBUS_CONNECTION_STRING:-}"
+      ServiceBus__QueueName: "sb-queue-connectionstring"
       ServiceBus__TransportType: "AmqpWebSockets"

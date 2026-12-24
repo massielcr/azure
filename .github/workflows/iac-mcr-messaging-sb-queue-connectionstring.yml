@@ -2,8 +2,9 @@ name: IaC - ServiceBus Queue & ACA (Connection String)
 
 env:
   LOCATION: 'canadacentral'
-  PRODUCER_POLICY_NAME: 'producer-policy'
-  RECEIVER_POLICY_NAME: 'receiver-policy'
+  QUEUE_CONN_STRING_NAME: 'sb-queue-connectionstring'
+  QUEUE_PRODUCER_POLICY_NAME: 'producer-policy'
+  QUEUE_RECEIVER_POLICY_NAME: 'receiver-policy'  
   ACA_PRODUCER_CONTAINER_NAME: 'producer'
   ACA_CONSUMER_CONTAINER_NAME: 'consumer'
 
@@ -14,14 +15,7 @@ on:
         description: 'ACA Resources Prefix'
         required: true
         default: 'sb-queue-connectionstring'
-        type: string   
-      serviceBusQueueName:
-        description: 'Service Bus Queue Name'
-        required: true
-        default: 'orders-queue-connectionstring'
-        type: choice
-        options:
-          - orders-queue-connectionstring   
+        type: string      
       acrServiceBusResourceGroupName:
         description: 'ACR & Service Bus Resource Group'
         required: true
@@ -52,8 +46,15 @@ permissions:
   contents: read
 
 jobs:
-  create-servicebus-queue:
+  create-producer-consumer-containers:
     runs-on: ubuntu-latest
+    env:
+      ACA_RESOURCE_GROUP: '${{ inputs.resourcesPrefix }}-rg'
+      ACA_ENVIRONMENT_NAME: '${{ inputs.resourcesPrefix }}-env'
+      ACR_SERVER: '${{ inputs.containerRegistryName }}.azurecr.io'
+      ACR_PRODUCER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-producer:${{ inputs.imageTag }}'
+      ACR_CONSUMER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-consumer:${{ inputs.imageTag }}'
+
     steps:
       - name: Azure Login
         uses: azure/login@v2
@@ -74,8 +75,8 @@ jobs:
         run: |
           set -euo pipefail
           az acr show \
-            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --name "${{ inputs.containerRegistryName }}" \
+            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \            
             --query "{name:name, location:location, sku:sku.name, state:provisioningState}" \
             -o table
 
@@ -83,55 +84,20 @@ jobs:
         run: |
           set -euo pipefail
           az servicebus namespace show \
-            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --name "${{ inputs.serviceBusNamespace }}" \
+            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \            
             --query "{name:name, sku:sku.name, status:status}" \
-            -o table     
+            -o table 
 
-      - name: Create Service Bus Queue
+      - name: Verify Service Bus Queue Exists
         run: |
           set -euo pipefail
-          az servicebus queue create \
+          az servicebus queue show \
+            --name "${{ env.QUEUE_CONN_STRING_NAME }}" \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
-            --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --name "${{ inputs.serviceBusQueueName }}"
-
-      - name: Create Queue Shared Access Policies
-        run: |
-          set -euo pipefail
-          az servicebus queue authorization-rule create \
-            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
-            --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ inputs.serviceBusQueueName }}" \
-            --name "${{ env.PRODUCER_POLICY_NAME }}" \
-            --rights Send \
-            --output none
-
-          az servicebus queue authorization-rule create \
-            --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
-            --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ inputs.serviceBusQueueName }}" \
-            --name "${{ env.RECEIVER_POLICY_NAME }}" \
-            --rights Listen \
-            --output none
-
-  create-producer-consumer-containers:
-    needs: [create-servicebus-queue]
-    runs-on: ubuntu-latest
-    env:
-      ACA_RESOURCE_GROUP: '${{ inputs.resourcesPrefix }}-rg'
-      ACA_ENVIRONMENT_NAME: '${{ inputs.resourcesPrefix }}-env'
-      ACR_SERVER: '${{ inputs.containerRegistryName }}.azurecr.io'
-      ACR_PRODUCER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-producer:${{ inputs.imageTag }}'
-      ACR_CONSUMER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-consumer:${{ inputs.imageTag }}'
-
-    steps:
-      - name: Azure Login
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+            --namespace-name "${{ inputs.serviceBusNamespace }}" \            
+            --query "{name:name, status:status}" \
+            -o table
 
       - name: Create ACA Resource Group
         run: |
@@ -197,14 +163,14 @@ jobs:
           PRODUCER_CONN=$(az servicebus queue authorization-rule keys list \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ inputs.serviceBusQueueName }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
             --name "${{ env.PRODUCER_POLICY_NAME }}" \
             --query primaryConnectionString -o tsv | sed 's/;EntityPath=.*//')
 
           CONSUMER_CONN=$(az servicebus queue authorization-rule keys list \
             --resource-group "${{ inputs.acrServiceBusResourceGroupName }}" \
             --namespace-name "${{ inputs.serviceBusNamespace }}" \
-            --queue-name "${{ inputs.serviceBusQueueName }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
             --name "${{ env.RECEIVER_POLICY_NAME }}" \
             --query primaryConnectionString -o tsv | sed 's/;EntityPath=.*//')
 
@@ -233,7 +199,7 @@ jobs:
             --scale-rule-http-concurrency 10 \
             --secrets "sb-producer-conn=${{ steps.sb-keys.outputs.producer_conn }}" \
             --env-vars "ServiceBus__ConnectionString=secretref:sb-producer-conn" \
-                       "ServiceBus__QueueName=${{ inputs.serviceBusQueueName }}"
+                       "ServiceBus__QueueName=${{ env.QUEUE_CONN_STRING_NAME }}"
 
       - name: Deploy Consumer App (Queue Message - Triggered)
         run: |

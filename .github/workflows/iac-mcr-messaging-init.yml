@@ -1,7 +1,10 @@
-name: IaC - Container Registry & Service Bus
+name: IaC - Container Registry & Service Bus (Queues)
 
 env:
   LOCATION: 'canadacentral'
+  QUEUE_PRODUCER_POLICY_NAME: 'producer-policy'
+  QUEUE_RECEIVER_POLICY_NAME: 'receiver-policy'
+  QUEUE_CONN_STRING_NAME: 'sb-queue-connectionstring'
 
 on:
   workflow_dispatch:
@@ -81,3 +84,30 @@ jobs:
             --location "${{ env.LOCATION }}" \
             --sku "${{ inputs.serviceBusSku }}" \
             --disable-local-auth false
+      
+      - name: Create Service Bus Queue
+        run: |
+          set -euo pipefail
+          az servicebus queue create \
+            --resource-group "${{ inputs.resourceGroupName }}" \
+            --namespace-name "${{ inputs.serviceBusNamespace }}" \
+            --name "${{ env.QUEUE_CONN_STRING_NAME }}"
+
+      - name: Create Queue Shared Access Policies
+        run: |
+          set -euo pipefail
+          az servicebus queue authorization-rule create \
+            --resource-group "${{ inputs.resourceGroupName }}" \
+            --namespace-name "${{ inputs.serviceBusNamespace }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
+            --name "${{ env.QUEUE_PRODUCER_POLICY_NAME }}" \
+            --rights Send \
+            --output none
+
+          az servicebus queue authorization-rule create \
+            --resource-group "${{ inputs.resourceGroupName }}" \
+            --namespace-name "${{ inputs.serviceBusNamespace }}" \
+            --queue-name "${{ env.QUEUE_CONN_STRING_NAME }}" \
+            --name "${{ env.QUEUE_RECEIVER_POLICY_NAME }}" \
+            --rights Listen \
+            --output none
