@@ -5,7 +5,7 @@ env:
   ACA_RESOURCE_GROUP: '${{ inputs.resourcesPrefix }}-rg'  
   ACR_SERVER: '${{ inputs.containerRegistryName }}.azurecr.io'
   ACR_PRODUCER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-producer:${{ inputs.imageTag }}'
-  ACR_CONSUMER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-consumer:${{ inputs.imageTag }}'      
+  ACR_CONSUMER_IMAGE: '${{ inputs.containerRegistryName }}.azurecr.io/${{ inputs.resourcesPrefix }}-consumer:${{ inputs.imageTag }}'
 
 on:
   workflow_dispatch:
@@ -79,8 +79,8 @@ jobs:
           az = shutil.which("az")
           rg = os.environ["ACA_RESOURCE_GROUP"]
           targets = [
-              (os.environ["PRODUCER_APP_NAME"], os.environ["ACR_PRODUCER_IMAGE"]),
-              (os.environ["CONSUMER_APP_NAME"], os.environ["ACR_CONSUMER_IMAGE"]),
+              (os.environ["ACA_PRODUCER_CONTAINER_NAME"], os.environ["ACR_PRODUCER_IMAGE"]),
+              (os.environ["ACA_CONSUMER_CONTAINER_NAME"], os.environ["ACR_CONSUMER_IMAGE"]),
           ]
 
           for app_name, image in targets:
