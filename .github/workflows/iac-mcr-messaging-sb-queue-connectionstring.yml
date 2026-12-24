@@ -1,4 +1,4 @@
-name: IaC - ACA (ServiceBus - Queue - Connection String)
+name: IaC - ACA for ServiceBus Queue (Connection String)
 
 env:
   LOCATION: 'canadacentral'

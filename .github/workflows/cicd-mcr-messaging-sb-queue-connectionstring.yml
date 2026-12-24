@@ -1,4 +1,4 @@
-name: CI/CD - ACA (ServiceBus - Queue - Connection String)
+name: CI/CD - ACA for ServiceBus Queue (Connection String)
 
 env:
   COMPOSE_FILE: 'sb-queue-connectionstring-compose.yml'
